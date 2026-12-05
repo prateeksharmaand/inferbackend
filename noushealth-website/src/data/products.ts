@@ -71,8 +71,8 @@ export const products: Product[] = [
     description:
       'Writes a new, gently illustrated bedtime story with your child as the hero. Pick a value like kindness or bravery, a place and up to three companions; every story ends calmly, ready for sleep.',
     icon: 'pen',
-    url: 'https://apps.apple.com/in/app/storysparkle-bedtime-stories/id6814611907',
-    urlLabel: 'the App Store',
+    url: 'https://storysparkle.noushealthcare.online',
+    urlLabel: 'storysparkle.noushealthcare.online',
     image: { src: '/product-shots/storysparkle.jpg', alt: 'StorySparkle app: child profile, picking a theme, and choosing story companions' },
     features: [
       'Personalised, illustrated stories in English or Hindi',
