@@ -52,14 +52,14 @@ export class AiService {
       const [research, competitors, keywords, audiences, aso, strategies] = await Promise.all([
         tx.marketResearch.findFirst({ where: { applicationId: appId }, orderBy: { createdAt: 'desc' } }),
         tx.competitor.findMany({ where: { applicationId: appId }, include: { apps: true }, orderBy: { createdAt: 'asc' } }),
-        tx.keywordResearch.findMany({ where: { applicationId: appId }, orderBy: { relevance: 'desc' }, take: 60 }),
+        tx.keywordResearch.findMany({ where: { applicationId: appId }, orderBy: [{ searchVolume: { sort: 'desc', nulls: 'last' } }, { relevance: 'desc' }], take: 150 }),
         tx.audienceSegment.findMany({ where: { applicationId: appId }, orderBy: { createdAt: 'asc' } }),
         Promise.all(app.platforms.map((p) => tx.asoAudit.findFirst({ where: { applicationId: appId, platform: p.platform }, orderBy: { createdAt: 'desc' } }))),
         tx.marketingStrategy.findMany({ where: { applicationId: appId }, orderBy: { createdAt: 'desc' }, take: 10 }),
       ]);
       return {
         app, research, competitors, audiences, aso: aso.filter(Boolean),
-        keywords: keywords.map((k) => ({ ...k, relevance: Number(k.relevance) })),
+        keywords: keywords.map((k) => ({ ...k, relevance: Number(k.relevance), cpc: k.cpc == null ? null : Number(k.cpc) })),
         strategies: strategies.map((s) => ({ ...s, estimatedCpi: fromMinor(s.estimatedCpiMinor), estimatedBudget: fromMinor(s.estimatedBudgetMinor), estimatedCpiMinor: undefined, estimatedBudgetMinor: undefined })),
       };
     });

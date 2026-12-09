@@ -50,6 +50,7 @@ enum AnalyticsProviderKind {
   GA4
   APPSFLYER
   ADJUST
+  SEARCH_CONSOLE
 }
 
 enum IntegrationStatus {
@@ -409,6 +410,12 @@ model Application {
   currency             String       @default("INR") @db.Char(3)
   status               String       @default("active") // active | paused | archived
   onboardingStatus     String       @default("pending") // pending | running | done | failed
+  /// Website the app's SEO pages belong to, and where they are served (e.g. https://example.com + /guides).
+  websiteUrl           String       @default("")
+  seoPathPrefix        String       @default("/guides")
+  seoAutoWrite         Boolean      @default(true) // weekly: AI writes pages for the top content gaps
+  seoAutoPublish       Boolean      @default(true) // publish without review unless the AI flags the page for a fact check
+  seoPagesPerWeek      Int          @default(2)
   createdAt            DateTime     @default(now()) @db.Timestamptz
   updatedAt            DateTime     @updatedAt @db.Timestamptz
   deletedAt            DateTime?    @db.Timestamptz
@@ -745,10 +752,62 @@ model KeywordResearch {
   estimatedPopularity String    @default("unknown") // low | medium | high | unknown (no vendor data)
   competition         String    @default("unknown")
   source              String    @default("ai")
+  /// Vendor data (Semrush export / paste). Null = not imported; the AI estimates above are then the only signal.
+  searchVolume        Int?
+  difficulty          Int? // 0-100 keyword difficulty
+  cpc                 Decimal?  @db.Decimal(10, 2) // USD, as the vendor reports it
+  intent              String    @default("") // informational | navigational | commercial | transactional
+  serpPosition        Int? // our current Google position, when the export has one
+  rankingUrl          String    @default("")
+  importedAt          DateTime? @db.Timestamptz
   createdAt           DateTime  @default(now()) @db.Timestamptz
 
   @@unique([applicationId, country, keyword])
   @@map("keyword_research")
+}
+
+/// AI-written website page targeting one search keyword. Served publicly at <websiteUrl><seoPathPrefix>/<slug>
+/// (the website forwards that path to AppGrowth). status: DRAFT | PUBLISHED | NEEDS_REVIEW | ARCHIVED
+model SeoPage {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @db.Uuid
+  applicationId   String    @db.Uuid
+  keyword         String
+  slug            String
+  title           String
+  metaDescription String
+  h1              String
+  content         Json // { intro, sections: [{heading, paragraphs[], bullets[]}], faq: [{question, answer}], cta }
+  sources         Json      @default("[]")
+  reviewNotes     String[]
+  status          String    @default("DRAFT")
+  executionId     String?   @db.Uuid
+  publishedAt     DateTime? @db.Timestamptz
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+
+  @@unique([applicationId, slug])
+  @@unique([applicationId, keyword])
+  @@index([applicationId, status])
+  @@map("seo_pages")
+}
+
+/// Google Search Console performance per day / query / page / country. Re-pulls replace the pulled date range.
+model SearchQueryDaily {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  applicationId  String   @db.Uuid
+  date           DateTime @db.Date
+  query          String
+  page           String
+  country        String   @db.VarChar(3) // ISO 3166-1 alpha-3, lower case, as Search Console reports it
+  clicks         Int
+  impressions    Int
+  position       Decimal  @db.Decimal(6, 2)
+
+  @@unique([applicationId, date, query, page, country])
+  @@index([organizationId, applicationId, date])
+  @@map("search_query_daily")
 }
 
 model AsoAudit {

@@ -4,7 +4,7 @@ import { AppError } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';
 import { QUEUES, queue } from '../../queues/queues';
 
-export type WorkflowKey = 'app_onboarding' | 'campaign_creation' | 'campaign_monitoring' | 'budget_optimization' | 'daily_reporting' | 'monthly_planning' | 'integration_health';
+export type WorkflowKey = 'app_onboarding' | 'campaign_creation' | 'campaign_monitoring' | 'budget_optimization' | 'daily_reporting' | 'monthly_planning' | 'integration_health' | 'seo_content';
 
 /**
  * Starts a workflow execution exactly once per idempotency key: the DB row is the source of truth and the BullMQ

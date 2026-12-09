@@ -54,6 +54,7 @@ const AGENTS = [
   { key: 'analytics', name: 'Analytics Agent', description: 'Installs, CPI, funnels, anomalies and month-end forecast', tools: ['analytics.get_summary', 'analytics.get_campaign_daily', 'analytics.get_retention'], schedule: '30 2 * * *' },
   { key: 'growth', name: 'Growth Agent', description: 'Evaluates growth, proposes experiments, audiences and countries; coordinates other agents', tools: ['app.get_profile', 'analytics.get_summary', 'budget.get_status', 'campaign.list'] },
   { key: 'retention', name: 'Retention Agent', description: 'D1/D7/D30 retention and acquisition quality by source', tools: ['analytics.get_retention', 'analytics.get_summary'] },
+  { key: 'seo_content', name: 'SEO Page Writer', description: 'Writes a helpful, sourced website page for one content-gap keyword; flags facts it cannot confirm', tools: ['app.get_profile', 'store.get_listing', 'research.web_search'] },
   { key: 'reporting', name: 'Reporting Agent', description: 'Narrative for daily, weekly and monthly reports from computed metrics', tools: ['analytics.get_summary', 'budget.get_status', 'campaign.list', 'report.save'] },
 ];
 
@@ -64,6 +65,7 @@ const WORKFLOWS = [
   { key: 'budget_optimization', name: 'Budget optimization', description: 'Spend vs limits, efficiency, reallocations under policy and locks', steps: ['load_campaigns', 'compute_spend', 'evaluate', 'reallocate', 'record'], schedule: '15 */4 * * *' },
   { key: 'daily_reporting', name: 'Daily reporting', description: 'Generate and email the daily report to opted-in users', steps: ['compute', 'narrate', 'render', 'deliver'], schedule: '30 3 * * *' },
   { key: 'monthly_planning', name: 'Monthly growth planning', description: 'Review last month and draft next month’s plan for approval', steps: ['review', 'forecast', 'plan', 'notify'], schedule: '0 4 1 * *' },
+  { key: 'seo_content', name: 'SEO pages', description: 'Weekly: write pages for each app’s top content gaps and publish them on the app website', steps: ['write_pages'], schedule: '0 5 * * 1' },
   { key: 'integration_health', name: 'Integration health', description: 'Expired/revoked credentials, failing APIs, disable unsafe automation, notify', steps: ['check_tokens', 'probe_apis', 'disable_unsafe', 'notify'], schedule: '45 * * * *' },
 ];
 

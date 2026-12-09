@@ -35,6 +35,7 @@ export class AiController {
   run(@CurrentOrg() o: OrgContext, @CurrentUser() u: AuthUser, @Param('key') key: string, @Body() dto: AgentRunDto) {
     if (!(LLM_AGENTS as readonly string[]).includes(key)) throw new AppError('Unknown agent', 404, 'not_found');
     if (key === 'creative') throw new AppError('Use POST /creatives/generate for the Creative agent', 400, 'use_creatives');
+    if (key === 'seo_content') throw new AppError('Use POST /apps/:appId/seo/pages for the SEO page writer', 400, 'use_seo_pages');
     if (key === 'aso' && (!dto.applicationId || !dto.platform)) throw new AppError('The ASO agent needs applicationId and platform', 400, 'missing_input');
     return this.orch.enqueue(o.id, key as AgentKey, { applicationId: dto.applicationId, campaignId: dto.campaignId, platform: dto.platform, instructions: dto.instructions }, { trigger: 'manual', requestedById: u.id });
   }

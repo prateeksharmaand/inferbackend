@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { toast } from 'sonner';
 import { NativeSelect } from '@/components/app/native-select';
+import { SeoPanel } from '@/components/app/seo-panel';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from '@/components/app/states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -22,7 +23,7 @@ interface Insights {
   app: { id: string; name: string; currency: string; platforms: { platform: string }[] };
   research: { id: string; summary: string; markets: { country: string; opportunity: string; reasoning: string; confidence: number }[]; audiences: J[]; opportunities: { items: { title: string; detail: string; confidence: number }[]; strategies: string[]; limitations: string[]; grounded: boolean }; evidence: { claim: string; source_url: string }[]; confidence: string; createdAt: string } | null;
   competitors: { id: string; name: string; website: string; notes: string; apps: { platform: string; storeId: string }[] }[];
-  keywords: { id: string; keyword: string; relevance: number; estimatedPopularity: string; competition: string; source: string }[];
+  keywords: { id: string; keyword: string; country: string; relevance: number; estimatedPopularity: string; competition: string; source: string; searchVolume: number | null; difficulty: number | null; serpPosition: number | null; intent: string }[];
   audiences: { id: string; name: string; description: string; countries: string[]; ageRange: string; interests: string[] }[];
   aso: { id: string; platform: string; score: number; findings: { area: string; issue: string; recommendation: string; impact: string }[]; suggestedTitle: string; suggestedSubtitle: string; suggestedKeywords: string[]; localization: { items: { language: string; recommendation: string }[]; screenshot_feedback: string; limitations: string[]; had_listing: boolean }; createdAt: string }[];
   strategies: { id: string; title: string; summary: string; status: string; channels: { provider: string; share_pct: number; platforms: string[]; rationale: string }[]; countryAllocations: { country: string; share_pct: number; rationale: string }[]; estimatedCpi: string | null; estimatedBudget: string | null; forecastInstalls: { low: number; expected: number; high: number; cpi_low: number; cpi_high: number }; campaignPlan: { name: string; provider: string; platform: string; countries: string[]; daily_budget: number; duration_days: number; objective: string }[]; assumptions: { assumptions: string[]; risks: string[] }; createdAt: string; decidedAt: string | null }[];
@@ -56,7 +57,7 @@ function InsightsInner() {
       {active.length > 0 && <Alert className="mb-4"><Loader2 className="animate-spin" /><AlertDescription>Running: {active.map((a) => titleCase(a.agentKey)).join(', ')}. This page refreshes when they finish.</AlertDescription></Alert>}
       {q.isLoading ? <LoadingBlock rows={6} /> : q.error ? <ErrorBlock error={q.error} retry={() => q.refetch()} /> : d && (
         <Tabs defaultValue="strategy">
-          <TabsList className="mb-4 flex-wrap"><TabsTrigger value="strategy">Growth strategy</TabsTrigger><TabsTrigger value="research">Market research</TabsTrigger><TabsTrigger value="aso">ASO</TabsTrigger><TabsTrigger value="keywords">Keywords & audiences</TabsTrigger></TabsList>
+          <TabsList className="mb-4 flex-wrap"><TabsTrigger value="strategy">Growth strategy</TabsTrigger><TabsTrigger value="research">Market research</TabsTrigger><TabsTrigger value="aso">ASO</TabsTrigger><TabsTrigger value="keywords">Keywords & audiences</TabsTrigger><TabsTrigger value="seo">SEO (free)</TabsTrigger></TabsList>
 
           <TabsContent value="strategy" className="space-y-4">
             {canRun && <Button onClick={() => runStrategy.mutate()} disabled={runStrategy.isPending}><Sparkles /> Generate a new strategy</Button>}
@@ -132,14 +133,16 @@ function InsightsInner() {
           </TabsContent>
 
           <TabsContent value="keywords" className="grid gap-4 lg:grid-cols-2">
-            <Card><CardHeader><CardTitle>Keywords</CardTitle><CardDescription>Popularity is an AI estimate unless a keyword data vendor is connected.</CardDescription></CardHeader><CardContent className="overflow-x-auto">
-              {d.keywords.length ? <Table><TableHeader><TableRow><TableHead>Keyword</TableHead><TableHead className="text-right">Relevance</TableHead><TableHead>Popularity</TableHead><TableHead>Competition</TableHead></TableRow></TableHeader>
-                <TableBody>{d.keywords.map((k) => <TableRow key={k.id}><TableCell>{k.keyword}</TableCell><TableCell className="text-right tabular">{Math.round(k.relevance * 100)}%</TableCell><TableCell>{k.estimatedPopularity}</TableCell><TableCell>{k.competition}</TableCell></TableRow>)}</TableBody></Table> : <p className="text-sm text-muted-foreground">Run market research to get keywords.</p>}
+            <Card><CardHeader><CardTitle>Keywords</CardTitle><CardDescription>Searches and difficulty come from imported Semrush data. Otherwise popularity and competition are AI estimates. Import more in the SEO (free) tab.</CardDescription></CardHeader><CardContent className="max-h-[36rem] overflow-auto">
+              {d.keywords.length ? <Table><TableHeader><TableRow><TableHead>Keyword</TableHead><TableHead className="text-right">Monthly searches</TableHead><TableHead className="text-right">Difficulty</TableHead><TableHead className="text-right">Position</TableHead><TableHead>Popularity</TableHead><TableHead>Source</TableHead></TableRow></TableHeader>
+                <TableBody>{d.keywords.map((k) => <TableRow key={k.id}><TableCell>{k.keyword}{k.intent && <span className="block text-xs text-muted-foreground">{k.intent}</span>}</TableCell><TableCell className="text-right tabular">{k.searchVolume == null ? '—' : num(k.searchVolume)}</TableCell><TableCell className="text-right tabular">{k.difficulty ?? '—'}</TableCell><TableCell className="text-right tabular">{k.serpPosition ?? '—'}</TableCell><TableCell>{k.estimatedPopularity}</TableCell><TableCell><Badge variant={k.source === 'semrush' ? 'default' : 'secondary'}>{k.source === 'semrush' ? `semrush ${k.country}` : k.source.replace('_', ' ')}</Badge></TableCell></TableRow>)}</TableBody></Table> : <p className="text-sm text-muted-foreground">Run market research or import Semrush keywords to get keywords.</p>}
             </CardContent></Card>
             <Card><CardHeader><CardTitle>Audience segments</CardTitle></CardHeader><CardContent>
               {d.audiences.length ? <ul className="space-y-3 text-sm">{d.audiences.map((a) => <li key={a.id}><p className="font-medium">{a.name}{a.ageRange && <span className="text-muted-foreground"> · {a.ageRange}</span>}</p><p className="text-muted-foreground">{a.description}</p><p className="text-xs text-muted-foreground">{[a.countries.join(', '), a.interests.join(', ')].filter(Boolean).join(' · ')}</p></li>)}</ul> : <p className="text-sm text-muted-foreground">No segments yet.</p>}
             </CardContent></Card>
           </TabsContent>
+
+          <TabsContent value="seo"><SeoPanel appId={appId} canImport={can('apps.write')} canManage={can('integrations.manage')} canRun={canRun} /></TabsContent>
         </Tabs>
       )}
     </>

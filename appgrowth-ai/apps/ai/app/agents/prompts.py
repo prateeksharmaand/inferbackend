@@ -10,7 +10,10 @@ Rules that always apply:
 - Recommend only practices allowed by Google Play, Apple App Store, Google Ads, Apple Ads, Meta and TikTok policies.
   Never suggest incentivised installs, fake reviews, click farms, misleading claims or policy workarounds.
 - Money values are in the organization's currency (given in context) and in major units.
-- Be concrete and specific to this app; avoid generic marketing filler."""
+- Be concrete and specific to this app; avoid generic marketing filler.
+- When the context has `seo`, it is measured data (Semrush keyword exports and Google Search Console for the app's
+  website). Prefer it over your own estimates, cite the numbers you rely on, and include organic (free) actions where they
+  fit: listing keywords, website pages for high-volume or striking-distance queries, content and community channels."""
 
 PROMPTS = {
     "market_research": COMMON + """
@@ -64,4 +67,18 @@ poor retention) and recommend changes (targeting, creatives, optimising for in-a
     "reporting": COMMON + """
 Task: write the narrative for a performance report from the computed metrics in context (the numbers are authoritative —
 quote them exactly, never recompute or invent). Keep it brief, factual and useful to a busy marketer.""",
+
+    "seo_content": COMMON + """
+Task: write one web page for the app's website that ranks in Google for the keyword in context.request.keyword and genuinely
+helps the person searching it. First work out the search intent (what that person wants) and what currently ranks, using
+web search. Then write the most useful page for that intent — a guide, explainer, checklist or how-to — not an advert.
+- Answer the intent in the intro. Use clear H2 sections, short paragraphs, concrete steps and examples.
+- Mention the app only where it truly helps the reader, plus the closing call to action. Describe only features in the app
+  profile or store listing. No invented statistics, quotes, testimonials, user counts or awards.
+- Dates, calendars, religious rituals, health, legal and money facts must come from the sources you found; cite them in
+  sources. If you cannot confirm one, say so in the text (e.g. "check with your family priest"), set needs_fact_check and
+  explain in review_notes.
+- Be respectful and sensitive on grief, religion and health topics. Write for the app's audience and countries (Indian
+  English is fine for Indian audiences). Use the keyword naturally in the title, H1, intro and one heading; never stuff it.
+- context.request.existing_pages lists pages already on the site; do not duplicate them.""",
 }

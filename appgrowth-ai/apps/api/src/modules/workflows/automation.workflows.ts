@@ -13,6 +13,7 @@ import { IntegrationsService } from '../integrations/integrations.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ReportsService } from '../reports/reports.service';
 import { StepCtx, WorkflowEngine } from './workflow-engine.service';
+import { SeoPagesService } from '../seo/seo-pages.service';
 
 const DAY = 86_400_000;
 const daysAgo = (n: number) => { const t = new Date(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - n)); };
@@ -25,7 +26,7 @@ export class AutomationWorkflows implements OnModuleInit {
   constructor(
     private engine: WorkflowEngine, private prisma: PrismaService, private sync: SyncService, private attribution: AttributionService, private analytics: AnalyticsEngine,
     private budgets: BudgetsService, private campaigns: CampaignsService, private orch: Orchestrator, private notify: NotificationsService, private reports: ReportsService,
-    private integrations: IntegrationsService, private creatives: CreativesService,
+    private integrations: IntegrationsService, private creatives: CreativesService, private seoPages: SeoPagesService,
   ) {}
 
   onModuleInit() {
@@ -69,7 +70,7 @@ export class AutomationWorkflows implements OnModuleInit {
         return accounts.length ? { status: 'SUCCEEDED', output: out } : { status: 'SKIPPED', note: 'No connected ad accounts with campaigns' };
       } },
       { key: 'sync_spend', run: async (c) => {
-        const sources = await this.prisma.attributionSource.findMany({ where: { organizationId: c.organizationId, secretEnc: { not: null } } });
+        const sources = await this.prisma.attributionSource.findMany({ where: { organizationId: c.organizationId, secretEnc: { not: null }, provider: { not: 'SEARCH_CONSOLE' } } }); // Search Console: daily, in integration_health
         const out: Record<string, unknown> = {};
         for (const s of sources) { try { out[s.provider] = await this.attribution.pull(s.id); } catch (e) { out[s.provider] = { error: (e as Error).message.slice(0, 200) }; } }
         return { status: sources.length ? 'SUCCEEDED' : 'SKIPPED', output: out, note: 'Attribution pulls (spend comes with metrics)' };
@@ -127,6 +128,11 @@ export class AutomationWorkflows implements OnModuleInit {
       { key: 'notify', run: async (c) => ({ status: 'SUCCEEDED', output: await this.notify.notifyOrg(c.organizationId, { kind: 'approval_needed', title: 'This month’s growth plans are ready', body: 'Last month’s report and a proposed plan for each app are ready for approval.', link: '/insights', dedupeKey: `monthly:${new Date().toISOString().slice(0, 7)}`, permission: 'campaigns.launch' }) }) },
     ] });
 
+    // ── H: SEO pages (weekly; writes and publishes pages for content gaps on each app's website) ──
+    this.engine.register({ key: 'seo_content', steps: [
+      { key: 'write_pages', run: async (c) => { const r = await this.seoPages.autoWrite(c.organizationId, c.executionId); return { status: r.apps ? 'SUCCEEDED' : 'SKIPPED', output: r, note: r.apps ? undefined : 'No app has a website with automatic pages on' }; } },
+    ] });
+
     // ── G: integration health ──
     this.engine.register({ key: 'integration_health', steps: [
       { key: 'check_tokens', run: async (c) => {
@@ -144,6 +150,13 @@ export class AutomationWorkflows implements OnModuleInit {
         // Campaigns whose account can no longer be managed must not be touched by automation.
         const r = await this.prisma.campaign.updateMany({ where: { organizationId: c.organizationId, automationEnabled: true, account: { status: { not: 'CONNECTED' } } }, data: { automationEnabled: false, statusReason: 'Automation paused: ad account needs reconnecting' } });
         return { status: 'SUCCEEDED', output: { campaignsDisabled: r.count } };
+      } },
+      { key: 'pull_search_console', run: async (c) => {
+        // Search Console data changes once a day; pull each property at most every 20 hours. Failing ones wait for a re-save.
+        const due = await this.prisma.attributionSource.findMany({ where: { organizationId: c.organizationId, provider: 'SEARCH_CONSOLE', status: { not: 'ERROR' }, OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lt: new Date(Date.now() - 20 * 3_600_000) } }] } });
+        const out: Record<string, unknown> = {};
+        for (const s of due) { try { out[s.id] = await this.attribution.pull(s.id); } catch (e) { out[s.id] = { error: (e as Error).message.slice(0, 200) }; } }
+        return { status: due.length ? 'SUCCEEDED' : 'SKIPPED', output: out };
       } },
       { key: 'notify', run: async (c) => {
         const bad = await this.prisma.attributionSource.findMany({ where: { organizationId: c.organizationId, status: 'ERROR' } });

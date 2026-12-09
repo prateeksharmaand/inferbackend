@@ -218,8 +218,36 @@ class ReportOut(BaseModel):
     next_steps: list[str]
 
 
+# ── SEO page writer ──
+class PageSection(BaseModel):
+    heading: str = Field(description="H2 heading, plain text")
+    paragraphs: list[str] = Field(description="Plain-text paragraphs (no markdown, no HTML)")
+    bullets: list[str] = Field(default_factory=list, description="Optional bullet points, plain text")
+
+
+class FaqItem(BaseModel):
+    question: str
+    answer: str
+
+
+class SeoPageOut(BaseModel):
+    title: str = Field(description="SEO title tag, at most 60 characters, contains the keyword naturally")
+    meta_description: str = Field(description="At most 155 characters; a reason to click")
+    slug: str = Field(description="lowercase-words-with-hyphens, 3-8 words, from the keyword")
+    h1: str
+    intro: str = Field(description="2-3 sentences that answer the search intent directly")
+    sections: list[PageSection] = Field(description="4-7 sections; 700-1300 words in total")
+    faq: list[FaqItem] = Field(description="3-6 real questions people ask about this topic")
+    cta: str = Field(description="One or two sentences inviting the reader to try the app, tied to the topic; only real features")
+    sources: list[Evidence] = Field(default_factory=list)
+    needs_fact_check: bool = Field(description="True if the page states facts (dates, religious or medical details, prices, statistics, legal points) you could not confirm from the provided sources")
+    review_notes: list[str] = Field(default_factory=list, description="What a human should verify before publishing, if anything")
+    confidence: float = Field(ge=0, le=1)
+
+
 AGENT_SCHEMAS: dict[str, type[BaseModel]] = {
     "market_research": MarketResearchOut, "aso": AsoOut, "creative": CreativeOut, "campaign_strategy": StrategyOut,
     "budget_optimization": BudgetOut, "analytics": AnalyticsOut, "growth": GrowthOut, "retention": RetentionOut, "reporting": ReportOut,
+    "seo_content": SeoPageOut,
 }
-GROUNDED = {"market_research", "aso"}
+GROUNDED = {"market_research", "aso", "seo_content"}

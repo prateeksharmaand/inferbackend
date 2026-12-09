@@ -24,6 +24,8 @@ import { ReportsService } from './modules/reports/reports.service';
 import { NotificationsService } from './modules/notifications/notifications.service';
 import { OrganizationsService } from './modules/organizations/organizations.service';
 import { StorageService } from './modules/storage/storage.service';
+import { SeoPagesService } from './modules/seo/seo-pages.service';
+import { SeoService } from './modules/seo/seo.service';
 import { StoreService } from './modules/store/store.service';
 import { WorkflowEngine } from './modules/workflows/workflow-engine.service';
 import { WorkflowStarter } from './modules/workflows/workflow-starter.service';
@@ -32,7 +34,7 @@ import { WorkflowStarter } from './modules/workflows/workflow-starter.service';
 const SERVICES = [
   AuthService, OrganizationsService, AdminService, AppsService, StorageService, StoreService, WorkflowStarter, BudgetsService, AnalyticsService,
   AiClient, AiConfigService, AiService, Orchestrator, Persisters, ToolRegistry, NotificationsService, WorkflowEngine, CreativesService,
-  IntegrationsService, CampaignsService, CampaignExecutor, SyncService, BudgetEngine, AttributionService, AnalyticsEngine, ReportsService,
+  IntegrationsService, CampaignsService, CampaignExecutor, SyncService, BudgetEngine, AttributionService, AnalyticsEngine, ReportsService, SeoService, SeoPagesService,
 ];
 @Module({ imports: [CommonModule, JwtModule.register({})], providers: SERVICES, exports: [...SERVICES, JwtModule] })
 export class ServicesModule {}

@@ -9,9 +9,12 @@ import { monthOf } from '../budgets/budgets.service';
 import { AiClient, AgentResponse } from './ai-client';
 import { AiConfigService } from './ai-config.service';
 import { ToolCtx, ToolRegistry } from './tools';
+import { SeoService } from '../seo/seo.service';
 
-export const LLM_AGENTS = ['market_research', 'aso', 'creative', 'campaign_strategy', 'budget_optimization', 'analytics', 'growth', 'retention', 'reporting'] as const;
+export const LLM_AGENTS = ['market_research', 'aso', 'creative', 'campaign_strategy', 'budget_optimization', 'analytics', 'growth', 'retention', 'reporting', 'seo_content'] as const;
 export type AgentKey = (typeof LLM_AGENTS)[number];
+/** Agents that get imported keyword data and Search Console performance (when the app has any). */
+const SEO_AGENTS = new Set<string>(['market_research', 'aso', 'creative', 'campaign_strategy', 'growth', 'seo_content']);
 const CONTEXT_KEY: Record<string, string> = {
   'app.get_profile': 'app', 'store.get_listing': 'store_listings', 'analytics.get_summary': 'performance', 'analytics.get_campaign_daily': 'campaigns_daily',
   'analytics.get_retention': 'retention', 'budget.get_status': 'budget', 'campaign.list': 'campaigns',
@@ -30,7 +33,7 @@ const asJson = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x
 export class Orchestrator {
   private log = new Logger('Orchestrator');
   private persisters = new Map<string, Persister>();
-  constructor(private prisma: PrismaService, private ai: AiClient, private config: AiConfigService, private tools: ToolRegistry, private audit: AuditService) {}
+  constructor(private prisma: PrismaService, private ai: AiClient, private config: AiConfigService, private tools: ToolRegistry, private audit: AuditService, private seo: SeoService) {}
 
   registerPersister(agent: string, fn: Persister) { this.persisters.set(agent, fn); }
 
@@ -99,6 +102,10 @@ export class Orchestrator {
       if (exec.agentKey === 'campaign_strategy' && input.applicationId) {
         const mr = await this.prisma.marketResearch.findFirst({ where: { applicationId: input.applicationId }, orderBy: { createdAt: 'desc' } });
         if (mr) context.market_research = { summary: mr.summary, markets: mr.markets, audiences: mr.audiences, opportunities: mr.opportunities };
+      }
+      if (input.applicationId && SEO_AGENTS.has(exec.agentKey)) {
+        const seo = await this.seo.agentContext(exec.organizationId, input.applicationId);
+        if (seo) context.seo = seo;
       }
       if (input.params) context.request = input.params;
       if (input.platform) context.platform = input.platform;

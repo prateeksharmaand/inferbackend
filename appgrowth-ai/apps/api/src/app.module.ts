@@ -23,6 +23,7 @@ import { CampaignsController } from './modules/campaigns/campaigns.controller';
 import { IntegrationsController } from './modules/integrations/integrations.controller';
 import { NotificationsController } from './modules/notifications/notifications.controller';
 import { ReportsController } from './modules/reports/reports.controller';
+import { SeoController, SitesController } from './modules/seo/seo.controller';
 import { SupportController } from './modules/support/support.controller';
 
 /** HTTP API process. */
@@ -36,7 +37,7 @@ import { SupportController } from './modules/support/support.controller';
     }),
   ],
   controllers: [HealthController, AuthController, OrganizationsController, AdminController, AppsController, FilesController, BudgetsController, AnalyticsController, AiController, AdminAiController, CreativesController,
-    IntegrationsController, CampaignsController, AutomationController, AttributionController, ReportsController, NotificationsController, SupportController, BillingController],
+    IntegrationsController, CampaignsController, AutomationController, AttributionController, ReportsController, NotificationsController, SupportController, BillingController, SeoController, SitesController],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
